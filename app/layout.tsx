@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import localFont from "next/font/local";
 import { Toaster } from "sonner";
+import { Analytics } from "@vercel/analytics/next";
 import { UserInitializer } from "@/features/shared/auth/components/UserInitializer";
 import { PwaRegistrar } from "@/features/shared/pwa/components/PwaRegistrar";
 import "./globals.css";
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           position="top-right"
           style={{ marginTop: "env(safe-area-inset-top)" }}
         />
+        <Analytics />
       </body>
     </html>
   );
