@@ -299,6 +299,7 @@ function SubmissionGradingFormContent({
           minorErrorPenalty={minorErrorPenalty}
           isReadOnly={form.isReadOnly}
           isDisabled={isSubmitting}
+          hideDismissedErrors={form.isApproved}
           pendingErrorIds={pendingDismissErrorIds}
           onToggleDismissError={form.handleDismissAiError}
         />

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { CheckCircle2, Clock, EyeOff, RotateCcw } from "lucide-react";
 import {
   AiGradingSeverity,
@@ -24,6 +24,7 @@ interface AiErrorBreakdownListProps {
   minorErrorPenalty?: number;
   isReadOnly?: boolean;
   isDisabled?: boolean;
+  hideDismissedErrors?: boolean;
   pendingErrorIds?: readonly string[];
   onToggleDismissError?: (
     errorId: string,
@@ -214,12 +215,23 @@ export const AiErrorBreakdownList = memo(function AiErrorBreakdownList({
   minorErrorPenalty = SUBMISSION_GRADING_CONFIG.DEFAULT_MINOR_ERROR_PENALTY,
   isReadOnly = false,
   isDisabled = false,
+  hideDismissedErrors = false,
   pendingErrorIds = [],
   onToggleDismissError,
 }: AiErrorBreakdownListProps) {
   const isCompleted = aiGradingStatus === AiGradingStatus.COMPLETED;
-  const activeCount = errors.filter((e) => !e.is_dismissed).length;
+  const activeCount = useMemo(
+    () => errors.filter((e) => !e.is_dismissed).length,
+    [errors]
+  );
   const dismissedCount = errors.length - activeCount;
+  const visibleErrors = useMemo(
+    () =>
+      hideDismissedErrors ? errors.filter((e) => !e.is_dismissed) : errors,
+    [errors, hideDismissedErrors]
+  );
+  const allErrorsDismissed =
+    hideDismissedErrors && errors.length > 0 && visibleErrors.length === 0;
   const showScoreDelta =
     readable && submissionType === MissionSubmissionType.SUBJECTIVE_WRITING;
 
@@ -239,15 +251,25 @@ export const AiErrorBreakdownList = memo(function AiErrorBreakdownList({
             Bóc tách lỗi chi tiết
           </span>
           <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] tabular-nums">
-            {dismissedCount > 0
+            {!hideDismissedErrors && dismissedCount > 0
               ? `${activeCount}/${errors.length} lỗi hiệu lực`
-              : `${errors.length} lỗi`}
+              : `${visibleErrors.length} lỗi`}
           </span>
         </div>
       </div>
 
-      {errors.length === 0 ? (
-        isCompleted && readable ? (
+      {visibleErrors.length === 0 ? (
+        allErrorsDismissed ? (
+          <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex items-center gap-2.5 text-xs font-semibold text-emerald-800">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            <div>
+              <p className="font-bold">Không có lỗi nào cần lưu ý!</p>
+              <p className="text-[11px] text-emerald-700/90 mt-0.5">
+                Tất cả lỗi gợi ý từ AI đã được bỏ qua khi duyệt bài.
+              </p>
+            </div>
+          </div>
+        ) : isCompleted && readable ? (
           <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex items-center gap-2.5 text-xs font-semibold text-emerald-800">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
             <div>
@@ -279,7 +301,7 @@ export const AiErrorBreakdownList = memo(function AiErrorBreakdownList({
         )
       ) : (
         <div className="space-y-2">
-          {errors.map((err) => (
+          {visibleErrors.map((err) => (
             <AiErrorItemCard
               key={err.id}
               err={err}
